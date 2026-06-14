@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Suomen mestari 1 - Study Quiz</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18212f;
+      --muted: #637083;
+      --line: #d9e2ee;
+      --bg: #f5f8fc;
+      --panel: #ffffff;
+      --blue: #1f6feb;
+      --blue-dark: #1554b7;
+      --green: #20845a;
+      --red: #c53b42;
+      --amber: #9b6a00;
+      --shadow: 0 10px 30px rgba(28, 45, 75, .10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .app {
+      width: min(920px, 100%);
+      margin: 0 auto;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 20px 16px 12px;
+      background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,.78) 100%);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      backdrop-filter: blur(12px);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 4vw, 2rem);
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: .96rem;
+    }
+
+    main {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .toolbar,
+    .card,
+    .results {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .toolbar {
+      padding: 12px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .row {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      font-weight: 700;
+      font-size: .88rem;
+    }
+
+    select,
+    input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      background: #edf3fb;
+      border-radius: 8px;
+    }
+
+    .segmented button,
+    .actions button,
+    .choice {
+      min-height: 44px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .segmented button {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--blue-dark);
+      box-shadow: 0 2px 8px rgba(20, 54, 100, .10);
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .bar {
+      height: 9px;
+      background: #e8eef7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+      transition: width .25s ease;
+    }
+
+    .card {
+      padding: 16px;
+    }
+
+    .chapter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      color: var(--blue-dark);
+      font-weight: 800;
+      font-size: .86rem;
+    }
+
+    .prompt {
+      font-size: clamp(1.24rem, 5vw, 1.75rem);
+      font-weight: 850;
+      margin: 0 0 8px;
+    }
+
+    .hint {
+      margin: 0 0 16px;
+      color: var(--muted);
+    }
+
+    .choices {
+      display: grid;
+      gap: 8px;
+    }
+
+    .choice {
+      width: 100%;
+      padding: 12px;
+      background: #fff;
+      border-color: var(--line);
+      text-align: left;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .letter {
+      width: 28px;
+      height: 28px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 7px;
+      background: #edf3fb;
+      color: var(--blue-dark);
+      font-weight: 850;
+    }
+
+    .choice.selected {
+      border-color: var(--blue);
+      background: #f2f7ff;
+    }
+
+    .choice.correct {
+      border-color: rgba(32,132,90,.55);
+      background: #ecfbf4;
+    }
+
+    .choice.wrong {
+      border-color: rgba(197,59,66,.55);
+      background: #fff1f2;
+    }
+
+    .typing {
+      display: grid;
+      gap: 8px;
+    }
+
+    .feedback {
+      min-height: 48px;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #f8fbff;
+      color: var(--muted);
+    }
+
+    .feedback.good {
+      border-color: rgba(32,132,90,.35);
+      background: #ecfbf4;
+      color: var(--green);
+    }
+
+    .feedback.bad {
+      border-color: rgba(197,59,66,.35);
+      background: #fff1f2;
+      color: var(--red);
+    }
+
+    .feedback.note {
+      border-color: rgba(155,106,0,.35);
+      background: #fff8e8;
+      color: var(--amber);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .actions button {
+      background: var(--blue);
+      color: #fff;
+      padding: 12px;
+    }
+
+    .actions button.secondary {
+      background: #edf3fb;
+      color: var(--blue-dark);
+    }
+
+    .actions button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .results {
+      padding: 16px;
+      display: none;
+    }
+
+    .results.show { display: block; }
+
+    .score {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      font-weight: 850;
+    }
+
+    .review {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .progress-panel {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      background: #eef5ff;
+      border: 1px solid #cfe0f7;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .progress-title {
+      margin: 0;
+      color: var(--ink);
+      font-weight: 850;
+    }
+
+    .saved-progress {
+      margin: 0;
+    }
+
+    .link-button {
+      width: max-content;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--blue-dark);
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .review-item {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .review-item strong { display: block; margin-bottom: 4px; }
+
+    footer {
+      padding: 6px 16px 18px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    @media (min-width: 720px) {
+      .toolbar {
+        grid-template-columns: 1.1fr 1fr;
+        align-items: end;
+      }
+
+      .status {
+        grid-column: 1 / -1;
+      }
+
+      .choices {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Suomen mestari 1 Study Quiz</h1>
+      <p class="subtitle">Starter quiz for chapters 1-5, explained in English.</p>
+    </header>
+
+    <main>
+      <section class="toolbar" aria-label="Quiz settings">
+        <div class="row">
+          <label for="chapterSelect">Chapter</label>
+          <select id="chapterSelect">
+            <option value="all">Chapters 1-5 mixed</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <label>Mode</label>
+          <div class="segmented" role="group" aria-label="Quiz mode">
+            <button id="multipleMode" class="active" type="button">ABCD</button>
+            <button id="typingMode" type="button">Type answer</button>
+          </div>
+        </div>
+
+        <div class="status">
+          <div class="bar" aria-label="Progress"><span id="progressBar"></span></div>
+          <div id="progressText">1 / 50</div>
+        </div>
+      </section>
+
+      <section class="progress-panel" aria-label="Saved progress">
+        <p class="progress-title">Saved progress</p>
+        <p class="saved-progress" id="savedProgress">No completed quiz yet.</p>
+        <button class="link-button" id="clearProgressButton" type="button">Clear saved progress</button>
+      </section>
+
+      <section class="card" aria-live="polite">
+        <div class="chapter" id="chapterLabel"></div>
+        <p class="prompt" id="prompt"></p>
+        <p class="hint" id="hint"></p>
+
+        <div id="answerArea"></div>
+        <div class="feedback" id="feedback">Pick an answer to begin.</div>
+
+        <div class="actions">
+          <button class="secondary" id="restartButton" type="button">Restart</button>
+          <button id="nextButton" type="button" disabled>Next</button>
+        </div>
+      </section>
+
+      <section class="results" id="results">
+        <p class="score" id="score"></p>
+        <p id="scoreNote"></p>
+        <div class="review" id="review"></div>
+      </section>
+    </main>
+
+    <footer>
+      This is a paraphrased study aid based on the first five lesson topics. It is not a replacement for the textbook exercises.
+    </footer>
+  </div>
+
+  <script>
+    const chapters = [
+      {
+        id: "1",
+        title: "Chapter 1: Greetings, alphabet, numbers, basic questions",
+        questions: [
+          { prompt: "What does 'Hei!' mean?", hint: "A basic greeting.", answer: "Hi", aliases: ["hello", "hi"], options: ["Hi", "Good night", "Thank you", "Sorry"] },
+          { prompt: "How do you say 'Good morning' in Finnish?", hint: "A common morning greeting.", answer: "Hyvää huomenta", aliases: ["hyvaa huomenta"], options: ["Hyvää huomenta", "Hyvää yötä", "Näkemiin", "Kiitos"] },
+          { prompt: "What does 'Mitä kuuluu?' mean?", hint: "You ask this after greeting someone.", answer: "How are you?", aliases: ["how are you", "how are you?"], options: ["How are you?", "What is your name?", "Where are you from?", "Do you speak Finnish?"] },
+          { prompt: "How do you answer 'Mitä kuuluu?' with 'Good, thanks'?", hint: "Short friendly answer.", answer: "Hyvää, kiitos", aliases: ["hyvaa kiitos", "hyvää kiitos"], options: ["Hyvää, kiitos", "Ei se mitään", "Minä olen", "Hauska tutustua"] },
+          { prompt: "What does 'Mikä sinun nimi on?' ask?", hint: "A personal information question.", answer: "What is your name?", aliases: ["what is your name", "what's your name"], options: ["What is your name?", "What time is it?", "How old are you?", "Where do you live?"] },
+          { prompt: "How do you say 'My name is Anna'?", hint: "Use 'Minun nimi on...'", answer: "Minun nimi on Anna", aliases: ["nimeni on anna", "minun nimeni on anna"], options: ["Minun nimi on Anna", "Minä olen Suomesta", "Anna puhuu suomea", "Tämä on Anna"] },
+          { prompt: "What does 'Hauska tutustua' mean?", hint: "Said when meeting someone.", answer: "Nice to meet you", aliases: ["nice to meet you"], options: ["Nice to meet you", "See you tomorrow", "Excuse me", "I do not understand"] },
+          { prompt: "What is the Finnish word for Sunday?", hint: "A weekday from chapter 1.", answer: "sunnuntai", aliases: ["sunnuntai"], options: ["sunnuntai", "maanantai", "torstai", "lauantai"] },
+          { prompt: "How do you write the number 8 in Finnish?", hint: "Basic numbers.", answer: "kahdeksan", aliases: ["kahdeksan"], options: ["kahdeksan", "kuusi", "kymmenen", "kolme"] },
+          { prompt: "Which pronoun means 'I'?", hint: "Personal pronoun.", answer: "minä", aliases: ["mina", "mä", "ma"], options: ["minä", "sinä", "hän", "me"] },
+          { prompt: "What does 'Moi!' mean?", hint: "Informal greeting.", answer: "Hi", aliases: ["hi", "hello"], options: ["Hi", "Goodbye", "Please", "Sorry"] },
+          { prompt: "How do you say 'Goodbye' in Finnish?", hint: "A polite farewell.", answer: "Näkemiin", aliases: ["nakemiin"], options: ["Näkemiin", "Tervetuloa", "Huomenta", "Anteeksi"] },
+          { prompt: "What does 'Kiitos' mean?", hint: "Useful polite word.", answer: "Thank you", aliases: ["thanks", "thank you"], options: ["Thank you", "Excuse me", "Good evening", "See you"] },
+          { prompt: "What does 'Anteeksi' mean?", hint: "Use it to apologize or get attention.", answer: "Sorry / excuse me", aliases: ["sorry", "excuse me", "sorry excuse me"], options: ["Sorry / excuse me", "Good luck", "Welcome", "See you tomorrow"] },
+          { prompt: "How do you say 'See you!' in Finnish?", hint: "Casual farewell.", answer: "Nähdään", aliases: ["nahdaan", "nähdään"], options: ["Nähdään", "Kiitos", "Hyvää huomenta", "Olen"] },
+          { prompt: "What does 'Opettaja' mean?", hint: "A classroom word.", answer: "teacher", aliases: ["teacher"], options: ["teacher", "student", "book", "phone"] },
+          { prompt: "What does 'opiskelija' mean?", hint: "A classroom person.", answer: "student", aliases: ["student"], options: ["student", "teacher", "friend", "neighbor"] },
+          { prompt: "How do you write the number 3 in Finnish?", hint: "Basic numbers.", answer: "kolme", aliases: ["kolme"], options: ["kolme", "kaksi", "neljä", "viisi"] },
+          { prompt: "How do you write the number 10 in Finnish?", hint: "Basic numbers.", answer: "kymmenen", aliases: ["kymmenen"], options: ["kymmenen", "yhdeksän", "kaksitoista", "kaksikymmentä"] },
+          { prompt: "How do you write the number 12 in Finnish?", hint: "Numbers after ten.", answer: "kaksitoista", aliases: ["kaksitoista"], options: ["kaksitoista", "kaksi", "kaksikymmentä", "kahdeksan"] },
+          { prompt: "What does 'maanantai' mean?", hint: "A weekday.", answer: "Monday", aliases: ["monday"], options: ["Monday", "Tuesday", "Friday", "Sunday"] },
+          { prompt: "What does 'perjantai' mean?", hint: "A weekday.", answer: "Friday", aliases: ["friday"], options: ["Friday", "Wednesday", "Thursday", "Saturday"] },
+          { prompt: "Which pronoun means 'you' in singular informal Finnish?", hint: "Personal pronoun.", answer: "sinä", aliases: ["sina", "sä", "sa"], options: ["sinä", "minä", "he", "me"] },
+          { prompt: "Which pronoun means 'we'?", hint: "Personal pronoun.", answer: "me", aliases: ["me"], options: ["me", "te", "he", "hän"] },
+          { prompt: "What does 'Olen opiskelija' mean?", hint: "Basic sentence with 'to be'.", answer: "I am a student", aliases: ["i am a student", "i'm a student"], options: ["I am a student", "You are a teacher", "I have a student", "The student is here"] }
+        ]
+      },
+      {
+        id: "2",
+        title: "Chapter 2: Nationality, languages, countries, question words",
+        questions: [
+          { prompt: "What does 'Minkämaalainen sinä olet?' mean?", hint: "A question about nationality.", answer: "What nationality are you?", aliases: ["what nationality are you"], options: ["What nationality are you?", "What language do you speak?", "Where do you work?", "How old are you?"] },
+          { prompt: "How do you say 'I am Finnish'?", hint: "Nationality adjective.", answer: "Olen suomalainen", aliases: ["minä olen suomalainen", "mina olen suomalainen"], options: ["Olen suomalainen", "Puhun suomea", "Olen Suomesta", "Asun Suomessa"] },
+          { prompt: "What does 'Mitä kieltä sinä puhut?' mean?", hint: "A question about language.", answer: "What language do you speak?", aliases: ["what language do you speak"], options: ["What language do you speak?", "Where are you from?", "What is this?", "Do you have a phone?"] },
+          { prompt: "How do you say 'I speak English'?", hint: "Use 'puhua'.", answer: "Puhun englantia", aliases: ["minä puhun englantia", "mina puhun englantia"], options: ["Puhun englantia", "Olen englantilainen", "Asun Englannissa", "Minulla on englanti"] },
+          { prompt: "How do you say 'I do not speak Finnish'?", hint: "Negative verb with 'puhua'.", answer: "En puhu suomea", aliases: ["en puhu suomea"], options: ["En puhu suomea", "Et puhu suomea", "Ei puhu suomea", "Emme puhu suomea"] },
+          { prompt: "What does 'mistä' usually mean?", hint: "Question word for origin.", answer: "from where", aliases: ["where from", "from where"], options: ["from where", "where to", "what kind", "when"] },
+          { prompt: "How do you say 'I am from Estonia'?", hint: "Use the origin form.", answer: "Olen Virosta", aliases: ["minä olen virosta", "mina olen virosta"], options: ["Olen Virosta", "Puhun viroa", "Olen Virossa", "Minulla on Viro"] },
+          { prompt: "What is 'Ruotsi' in English?", hint: "A neighboring country.", answer: "Sweden", aliases: ["sweden"], options: ["Sweden", "Russia", "Norway", "Germany"] },
+          { prompt: "Which sentence means 'Do you speak Finnish?'", hint: "A yes/no question.", answer: "Puhutko suomea?", aliases: ["puhutko suomea", "puhutko suomea?"], options: ["Puhutko suomea?", "Oletko suomalainen?", "Missä sinä asut?", "Mitä kuuluu?"] },
+          { prompt: "What does 'kyllä' mean?", hint: "Short answer.", answer: "yes", aliases: ["yes"], options: ["yes", "no", "maybe", "thanks"] },
+          { prompt: "What does 'ei' mean?", hint: "Short negative answer.", answer: "no", aliases: ["no"], options: ["no", "yes", "thanks", "hello"] },
+          { prompt: "How do you ask 'Where are you from?'", hint: "Use 'mistä'.", answer: "Mistä sinä olet?", aliases: ["mista sina olet", "mistä sinä olet", "mistä olet"], options: ["Mistä sinä olet?", "Missä sinä olet?", "Mihin sinä menet?", "Mitä sinä puhut?"] },
+          { prompt: "How do you say 'I live in Finland'?", hint: "Use 'asua'.", answer: "Asun Suomessa", aliases: ["minä asun suomessa", "mina asun suomessa"], options: ["Asun Suomessa", "Olen Suomesta", "Puhun suomea", "Olen suomalainen"] },
+          { prompt: "What does 'Missä sinä asut?' mean?", hint: "A place question.", answer: "Where do you live?", aliases: ["where do you live"], options: ["Where do you live?", "Where are you from?", "What do you speak?", "What nationality are you?"] },
+          { prompt: "What is 'Saksa' in English?", hint: "Country name.", answer: "Germany", aliases: ["germany"], options: ["Germany", "Sweden", "France", "Russia"] },
+          { prompt: "What is 'Venäjä' in English?", hint: "Country name.", answer: "Russia", aliases: ["russia"], options: ["Russia", "Estonia", "Norway", "Germany"] },
+          { prompt: "What is 'Viro' in English?", hint: "Country name.", answer: "Estonia", aliases: ["estonia"], options: ["Estonia", "Finland", "Sweden", "France"] },
+          { prompt: "How do you say 'Finnish language' in Finnish?", hint: "Language name.", answer: "suomi", aliases: ["suomi"], options: ["suomi", "suomalainen", "Suomessa", "Suomesta"] },
+          { prompt: "How do you say 'Swedish language' in Finnish?", hint: "Language name.", answer: "ruotsi", aliases: ["ruotsi"], options: ["ruotsi", "Ruotsi", "ruotsalainen", "ruotsia"] },
+          { prompt: "How do you say 'I speak Swedish'?", hint: "Language after 'puhun'.", answer: "Puhun ruotsia", aliases: ["minä puhun ruotsia", "mina puhun ruotsia"], options: ["Puhun ruotsia", "Olen ruotsalainen", "Olen Ruotsista", "Asun Ruotsissa"] },
+          { prompt: "Which form means 'from Finland'?", hint: "Origin form.", answer: "Suomesta", aliases: ["suomesta"], options: ["Suomesta", "Suomessa", "Suomeen", "Suomen"] },
+          { prompt: "Which sentence means 'Are you Finnish?'", hint: "Yes/no question ending.", answer: "Oletko suomalainen?", aliases: ["oletko suomalainen", "oletko suomalainen?"], options: ["Oletko suomalainen?", "Puhutko suomea?", "Asutko Suomessa?", "Mistä olet?"] },
+          { prompt: "How do you say 'He / she speaks Finnish'?", hint: "Third person of 'puhua'.", answer: "Hän puhuu suomea", aliases: ["han puhuu suomea", "hän puhuu suomea"], options: ["Hän puhuu suomea", "Hän puhun suomea", "Hän puhut suomea", "Hän puhua suomea"] },
+          { prompt: "How do you say 'We speak English'?", hint: "We-form of 'puhua'.", answer: "Me puhumme englantia", aliases: ["puhumme englantia", "me puhumme englantia"], options: ["Me puhumme englantia", "Me puhun englantia", "Me puhuvat englantia", "Me puhut englantia"] },
+          { prompt: "What does 'Kuka sinä olet?' mean?", hint: "Question word 'kuka'.", answer: "Who are you?", aliases: ["who are you", "who are you?"], options: ["Who are you?", "Where are you?", "What language do you speak?", "How are you?"] }
+        ]
+      },
+      {
+        id: "3",
+        title: "Chapter 3: Weather, colors, adjectives, places, genitive",
+        questions: [
+          { prompt: "What does 'Millainen sää on?' mean?", hint: "A weather question.", answer: "What is the weather like?", aliases: ["what is the weather like", "how is the weather"], options: ["What is the weather like?", "What color is it?", "Where is Helsinki?", "What day is it?"] },
+          { prompt: "How do you say 'It is cold'?", hint: "Weather phrase.", answer: "On kylmä", aliases: ["on kylma"], options: ["On kylmä", "On kuuma", "On aurinkoista", "On pilvistä"] },
+          { prompt: "What does 'sataa' mean in weather talk?", hint: "Rain or snow can do this.", answer: "it is raining / snowing", aliases: ["it is raining", "it rains", "it is snowing", "it snows"], options: ["it is raining / snowing", "it is sunny", "it is windy", "it is dark"] },
+          { prompt: "What is 'sininen' in English?", hint: "A color.", answer: "blue", aliases: ["blue"], options: ["blue", "red", "yellow", "white"] },
+          { prompt: "How do you say 'small' in Finnish?", hint: "Basic adjective.", answer: "pieni", aliases: ["pieni"], options: ["pieni", "suuri", "uusi", "vanha"] },
+          { prompt: "What does 'Missä?' mean?", hint: "Location question.", answer: "Where?", aliases: ["where", "where?"], options: ["Where?", "From where?", "To where?", "Why?"] },
+          { prompt: "How do you say 'in Helsinki'?", hint: "City location form.", answer: "Helsingissä", aliases: ["helsingissa"], options: ["Helsingissä", "Helsingistä", "Helsinkiin", "Helsingin"] },
+          { prompt: "What does 'Pedro on Hannan kurssilla' mean?", hint: "Genitive name + noun.", answer: "Pedro is in Hanna's course", aliases: ["pedro is in hannas course", "pedro is on hanna's course"], options: ["Pedro is in Hanna's course", "Pedro speaks to Hanna", "Hanna is from Pedro's country", "Pedro has Hanna's phone"] },
+          { prompt: "How do you say 'red car'?", hint: "Adjective before noun.", answer: "punainen auto", aliases: ["punainen auto"], options: ["punainen auto", "punaista auto", "auto punainen", "punaisen auto"] },
+          { prompt: "Which word means 'winter'?", hint: "A season.", answer: "talvi", aliases: ["talvi"], options: ["talvi", "kevät", "kesä", "syksy"] },
+          { prompt: "Which word means 'spring'?", hint: "A season.", answer: "kevät", aliases: ["kevat", "kevät"], options: ["kevät", "kesä", "syksy", "talvi"] },
+          { prompt: "Which word means 'summer'?", hint: "A season.", answer: "kesä", aliases: ["kesa", "kesä"], options: ["kesä", "kevät", "talvi", "syksy"] },
+          { prompt: "Which word means 'autumn'?", hint: "A season.", answer: "syksy", aliases: ["syksy", "fall", "autumn"], options: ["syksy", "talvi", "kesä", "kevät"] },
+          { prompt: "What does 'On aurinkoista' mean?", hint: "Weather phrase.", answer: "It is sunny", aliases: ["it is sunny", "sunny"], options: ["It is sunny", "It is cloudy", "It is raining", "It is cold"] },
+          { prompt: "What does 'On pilvistä' mean?", hint: "Weather phrase.", answer: "It is cloudy", aliases: ["it is cloudy", "cloudy"], options: ["It is cloudy", "It is warm", "It is sunny", "It is windy"] },
+          { prompt: "What does 'On lämmintä' mean?", hint: "Weather phrase.", answer: "It is warm", aliases: ["it is warm", "warm"], options: ["It is warm", "It is cold", "It is dark", "It is raining"] },
+          { prompt: "What is 'punainen' in English?", hint: "A color.", answer: "red", aliases: ["red"], options: ["red", "blue", "green", "black"] },
+          { prompt: "What is 'valkoinen' in English?", hint: "A color.", answer: "white", aliases: ["white"], options: ["white", "black", "yellow", "brown"] },
+          { prompt: "What is 'musta' in English?", hint: "A color.", answer: "black", aliases: ["black"], options: ["black", "white", "red", "blue"] },
+          { prompt: "How do you say 'big' in Finnish?", hint: "Basic adjective.", answer: "iso", aliases: ["iso", "suuri"], options: ["iso", "pieni", "uusi", "vanha"] },
+          { prompt: "How do you say 'old' in Finnish?", hint: "Basic adjective.", answer: "vanha", aliases: ["vanha"], options: ["vanha", "uusi", "nuori", "hyvä"] },
+          { prompt: "What does 'täällä' mean?", hint: "Place word.", answer: "here", aliases: ["here"], options: ["here", "there", "from here", "to there"] },
+          { prompt: "What does 'tuolla' mean?", hint: "Place word.", answer: "over there", aliases: ["there", "over there"], options: ["over there", "here", "from there", "inside"] },
+          { prompt: "Which form means 'from Helsinki'?", hint: "Movement away from a city.", answer: "Helsingistä", aliases: ["helsingista", "helsingistä"], options: ["Helsingistä", "Helsingissä", "Helsinkiin", "Helsingin"] },
+          { prompt: "Which form means 'to Helsinki'?", hint: "Movement toward a city.", answer: "Helsinkiin", aliases: ["helsinkiin"], options: ["Helsinkiin", "Helsingissä", "Helsingistä", "Helsingin"] }
+        ]
+      },
+      {
+        id: "4",
+        title: "Chapter 4: Me, family, descriptions, partitive, 'I have'",
+        questions: [
+          { prompt: "What does 'perhe' mean?", hint: "People close to you.", answer: "family", aliases: ["family"], options: ["family", "course", "country", "language"] },
+          { prompt: "How do you say 'I have a brother'?", hint: "Finnish uses 'on me-at'.", answer: "Minulla on veli", aliases: ["minulla on veli"], options: ["Minulla on veli", "Minä olen veli", "Minun veli on", "Minä puhun veli"] },
+          { prompt: "What does 'Minulla ei ole autoa' mean?", hint: "Negative 'I have'.", answer: "I do not have a car", aliases: ["i don't have a car", "i do not have a car"], options: ["I do not have a car", "I am not in a car", "My car is old", "I speak about a car"] },
+          { prompt: "Which Finnish word means 'mother'?", hint: "Family vocabulary.", answer: "äiti", aliases: ["aiti", "äiti"], options: ["äiti", "isä", "veli", "sisko"] },
+          { prompt: "Which Finnish word means 'father'?", hint: "Family vocabulary.", answer: "isä", aliases: ["isa", "isä"], options: ["isä", "äiti", "lapsi", "vaimo"] },
+          { prompt: "What does 'Hän on pitkä' mean?", hint: "Description.", answer: "He / she is tall", aliases: ["he is tall", "she is tall", "they are tall"], options: ["He / she is tall", "He / she is short", "He / she is young", "He / she is tired"] },
+          { prompt: "What is the partitive of 'kahvi' after 'juon'?", hint: "I drink coffee.", answer: "kahvia", aliases: ["kahvia"], options: ["kahvia", "kahvi", "kahvin", "kahvissa"] },
+          { prompt: "How do you say 'I speak Finnish' in the chapter 4 pattern with partitive language?", hint: "Language after 'puhun'.", answer: "Puhun suomea", aliases: ["minä puhun suomea", "mina puhun suomea"], options: ["Puhun suomea", "Puhun suomi", "Olen suomea", "Minulla on suomea"] },
+          { prompt: "What does 'Minun puhelinnumero on...' mean?", hint: "Personal information.", answer: "My phone number is...", aliases: ["my phone number is", "my phone number is..."], options: ["My phone number is...", "My address is...", "My family is...", "My course is..."] },
+          { prompt: "How do you say 'new' in Finnish?", hint: "Basic adjective.", answer: "uusi", aliases: ["uusi"], options: ["uusi", "vanha", "nuori", "iso"] },
+          { prompt: "Which Finnish word means 'sister'?", hint: "Family vocabulary.", answer: "sisko", aliases: ["sisko", "sisar"], options: ["sisko", "veli", "äiti", "isä"] },
+          { prompt: "Which Finnish word means 'child'?", hint: "Family vocabulary.", answer: "lapsi", aliases: ["lapsi"], options: ["lapsi", "vaimo", "mies", "ystävä"] },
+          { prompt: "Which Finnish word means 'wife'?", hint: "Family vocabulary.", answer: "vaimo", aliases: ["vaimo"], options: ["vaimo", "mies", "tytär", "poika"] },
+          { prompt: "Which Finnish word means 'husband / man'?", hint: "Family vocabulary.", answer: "mies", aliases: ["mies", "husband", "man"], options: ["mies", "vaimo", "lapsi", "sisko"] },
+          { prompt: "How do you say 'I have a sister'?", hint: "Use 'Minulla on...'.", answer: "Minulla on sisko", aliases: ["minulla on sisko"], options: ["Minulla on sisko", "Minä olen sisko", "Minun sisko on", "Minulla ei ole sisko"] },
+          { prompt: "How do you say 'Do you have a phone?'", hint: "Question form with 'sinulla'.", answer: "Onko sinulla puhelin?", aliases: ["onko sinulla puhelin", "onko sinulla puhelin?"], options: ["Onko sinulla puhelin?", "Oletko puhelin?", "Puhutko puhelin?", "Missä puhelin on?"] },
+          { prompt: "What does 'Minulla on koira' mean?", hint: "Possession.", answer: "I have a dog", aliases: ["i have a dog"], options: ["I have a dog", "I am a dog", "My dog is here", "I like dogs"] },
+          { prompt: "What does 'Minulla on kaksi lasta' mean?", hint: "Family and numbers.", answer: "I have two children", aliases: ["i have two children", "i have two kids"], options: ["I have two children", "I am two years old", "I have two sisters", "My child is two"] },
+          { prompt: "What is the partitive of 'maito' after 'juon'?", hint: "I drink milk.", answer: "maitoa", aliases: ["maitoa"], options: ["maitoa", "maito", "maidon", "maidossa"] },
+          { prompt: "What is the partitive of 'tee' after 'juon'?", hint: "I drink tea.", answer: "teetä", aliases: ["teeta", "teetä"], options: ["teetä", "tee", "teen", "teessä"] },
+          { prompt: "How do you say 'I eat bread'?", hint: "Use partitive after eating.", answer: "Syön leipää", aliases: ["syon leipaa", "syön leipää", "minä syön leipää"], options: ["Syön leipää", "Syön leipä", "Minulla on leipää", "Leipä syö"] },
+          { prompt: "What does 'Hänellä on auto' mean?", hint: "Possession with he/she.", answer: "He / she has a car", aliases: ["he has a car", "she has a car"], options: ["He / she has a car", "He / she is in a car", "His / her car is old", "The car is here"] },
+          { prompt: "How do you say 'short' in Finnish?", hint: "Description.", answer: "lyhyt", aliases: ["lyhyt"], options: ["lyhyt", "pitkä", "nuori", "vanha"] },
+          { prompt: "How do you say 'young' in Finnish?", hint: "Description.", answer: "nuori", aliases: ["nuori"], options: ["nuori", "vanha", "iso", "pieni"] },
+          { prompt: "What does 'ystävä' mean?", hint: "A person close to you.", answer: "friend", aliases: ["friend"], options: ["friend", "family", "teacher", "student"] }
+        ]
+      },
+      {
+        id: "5",
+        title: "Chapter 5: Our family, numbers, prices, clock time, verb types",
+        questions: [
+          { prompt: "What does 'Meidän perhe' mean?", hint: "Possessive phrase.", answer: "Our family", aliases: ["our family"], options: ["Our family", "My family", "Their family", "Your family"] },
+          { prompt: "How do you say 'How much does it cost?'", hint: "Shopping phrase.", answer: "Mitä se maksaa?", aliases: ["mitä se maksaa", "mita se maksaa", "mitä se maksaa?"], options: ["Mitä se maksaa?", "Mitä kello on?", "Missä se on?", "Mitä kuuluu?"] },
+          { prompt: "What does 'Se maksaa viisi euroa' mean?", hint: "Price.", answer: "It costs five euros", aliases: ["it costs five euros"], options: ["It costs five euros", "It is five o'clock", "There are five people", "I have five euros"] },
+          { prompt: "How do you say 'What time is it?'", hint: "Clock question.", answer: "Mitä kello on?", aliases: ["mita kello on", "mitä kello on", "mitä kello on?"], options: ["Mitä kello on?", "Mitä se maksaa?", "Millainen sää on?", "Mikä sinun nimi on?"] },
+          { prompt: "What does 'Kello on kahdeksan' mean?", hint: "Clock time.", answer: "It is eight o'clock", aliases: ["it is eight", "it is eight o'clock", "eight o'clock"], options: ["It is eight o'clock", "It costs eight euros", "There are eight people", "I wake up at eight"] },
+          { prompt: "How do you say 'I read'?", hint: "Verb type 1: lukea.", answer: "luen", aliases: ["minä luen", "mina luen", "luen"], options: ["luen", "luken", "lukin", "lukee"] },
+          { prompt: "How do you say 'I write'?", hint: "Verb type 1: kirjoittaa.", answer: "kirjoitan", aliases: ["minä kirjoitan", "mina kirjoitan", "kirjoitan"], options: ["kirjoitan", "kirjoitanen", "kirjoittaa", "kirjotan sinun"] },
+          { prompt: "What does 'tarvita' mean?", hint: "A verb from the shopping chapter.", answer: "to need", aliases: ["need", "to need"], options: ["to need", "to know", "to ask", "to sleep"] },
+          { prompt: "How do you say 'I need coffee'?", hint: "Use 'tarvitsen' + partitive.", answer: "Tarvitsen kahvia", aliases: ["minä tarvitsen kahvia", "mina tarvitsen kahvia"], options: ["Tarvitsen kahvia", "Tarvitsen kahvi", "Minulla on kahvia", "Kahvi maksaa"] },
+          { prompt: "Which number is 'kaksikymmentä'?", hint: "Basic tens.", answer: "20", aliases: ["20", "twenty"], options: ["20", "12", "2", "200"] },
+          { prompt: "What does 'tavaratalo' mean?", hint: "Shopping place.", answer: "department store", aliases: ["department store"], options: ["department store", "restaurant", "school", "library"] },
+          { prompt: "What does 'halpa' mean?", hint: "Price adjective.", answer: "cheap", aliases: ["cheap"], options: ["cheap", "expensive", "new", "small"] },
+          { prompt: "What does 'kallis' mean?", hint: "Price adjective.", answer: "expensive", aliases: ["expensive"], options: ["expensive", "cheap", "free", "old"] },
+          { prompt: "How do you say 'It costs twenty euros'?", hint: "Price phrase.", answer: "Se maksaa kaksikymmentä euroa", aliases: ["se maksaa kaksikymmenta euroa", "se maksaa kaksikymmentä euroa"], options: ["Se maksaa kaksikymmentä euroa", "Kello on kaksikymmentä", "Minulla on kaksikymmentä", "Se on kaksikymmentä vuotta"] },
+          { prompt: "Which number is 'kolmekymmentä'?", hint: "Basic tens.", answer: "30", aliases: ["30", "thirty"], options: ["30", "13", "3", "300"] },
+          { prompt: "Which number is 'sata'?", hint: "Larger number.", answer: "100", aliases: ["100", "one hundred"], options: ["100", "10", "1000", "50"] },
+          { prompt: "How do you say 'half past eight'?", hint: "Clock phrase.", answer: "puoli yhdeksän", aliases: ["puoli yhdeksan", "puoli yhdeksän"], options: ["puoli yhdeksän", "puoli kahdeksan", "kahdeksan yli puoli", "kello yhdeksän"] },
+          { prompt: "How do you say 'at eight o'clock'?", hint: "Time expression.", answer: "kahdeksalta", aliases: ["kahdeksalta"], options: ["kahdeksalta", "kahdeksan", "kahdeksassa", "kahdeksaan"] },
+          { prompt: "What does 'aamulla' mean?", hint: "Time of day.", answer: "in the morning", aliases: ["in the morning", "morning"], options: ["in the morning", "in the evening", "at night", "at noon"] },
+          { prompt: "What does 'illalla' mean?", hint: "Time of day.", answer: "in the evening", aliases: ["in the evening", "evening"], options: ["in the evening", "in the morning", "today", "tomorrow"] },
+          { prompt: "How do you say 'I come'?", hint: "Verb type 3: tulla.", answer: "tulen", aliases: ["minä tulen", "mina tulen", "tulen"], options: ["tulen", "tullan", "tulaan", "tulee"] },
+          { prompt: "How do you say 'I go'?", hint: "Verb: mennä.", answer: "menen", aliases: ["minä menen", "mina menen", "menen"], options: ["menen", "mennän", "menee", "menet"] },
+          { prompt: "How do you say 'I listen'?", hint: "Verb: kuunnella.", answer: "kuuntelen", aliases: ["minä kuuntelen", "mina kuuntelen", "kuuntelen"], options: ["kuuntelen", "kuunnen", "kuuntelee", "kuunnellaan"] },
+          { prompt: "How do you say 'I watch television'?", hint: "Use partitive object.", answer: "Katson televisiota", aliases: ["minä katson televisiota", "mina katson televisiota", "katson televisiota"], options: ["Katson televisiota", "Katson televisio", "Televisio katsoo", "Minulla on televisiota"] },
+          { prompt: "What does 'Tarvitsen apua' mean?", hint: "Useful phrase.", answer: "I need help", aliases: ["i need help"], options: ["I need help", "I help you", "I ask for coffee", "I have time"] }
+        ]
+      }
+    ];
+
+    const chapterSelect = document.querySelector("#chapterSelect");
+    const multipleMode = document.querySelector("#multipleMode");
+    const typingMode = document.querySelector("#typingMode");
+    const chapterLabel = document.querySelector("#chapterLabel");
+    const promptEl = document.querySelector("#prompt");
+    const hintEl = document.querySelector("#hint");
+    const answerArea = document.querySelector("#answerArea");
+    const feedback = document.querySelector("#feedback");
+    const nextButton = document.querySelector("#nextButton");
+    const restartButton = document.querySelector("#restartButton");
+    const progressBar = document.querySelector("#progressBar");
+    const progressText = document.querySelector("#progressText");
+    const savedProgress = document.querySelector("#savedProgress");
+    const clearProgressButton = document.querySelector("#clearProgressButton");
+    const results = document.querySelector("#results");
+    const score = document.querySelector("#score");
+    const scoreNote = document.querySelector("#scoreNote");
+    const review = document.querySelector("#review");
+
+    let mode = "multiple";
+    let quiz = [];
+    let index = 0;
+    let correct = 0;
+    let answered = false;
+    let reviewItems = [];
+    const storageKey = "suomenMestari1QuizProgress";
+    const deviceKey = "suomenMestari1DeviceId";
+
+    function getDeviceId() {
+      let deviceId = localStorage.getItem(deviceKey);
+      if (!deviceId) {
+        deviceId = crypto.randomUUID();
+        localStorage.setItem(deviceKey, deviceId);
+      }
+      return deviceId;
+    }
+
+    function normalize(value) {
+      return value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[’']/g, "")
+        .replace(/[?!.,]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getProgress() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function currentScopeLabel(selected) {
+      return selected === "all"
+        ? "Chapters 1-5 mixed"
+        : chapters.find(chapter => chapter.id === selected).title;
+    }
+
+    async function saveProgressRecord() {
+      const progress = getProgress();
+      const selected = chapterSelect.value;
+      const key = `${selected}:${mode}`;
+      const pct = Math.round((correct / quiz.length) * 100);
+      const previous = progress[key] || {};
+      const record = {
+        scope: selected,
+        label: currentScopeLabel(selected),
+        mode,
+        attempts: (previous.attempts || 0) + 1,
+        best: Math.max(previous.best || 0, pct),
+        last: pct,
+        correct,
+        total: quiz.length,
+        completedAt: new Date().toLocaleString()
+      };
+      progress[key] = record;
+      localStorage.setItem(storageKey, JSON.stringify(progress));
+      renderSavedProgress(Object.values(progress), "Saving to Supabase...");
+
+      try {
+        const response = await fetch("/api/progress", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            deviceId: getDeviceId(),
+            ...record
+          })
+        });
+        if (!response.ok) throw new Error("Progress sync failed");
+        await loadSavedProgress("Synced to Supabase.");
+      } catch {
+        renderSavedProgress(Object.values(progress), "Saved on this device. Supabase sync is not configured yet.");
+      }
+    }
+
+    function renderSavedProgress(records = Object.values(getProgress()), note = "") {
+      records = records
+        .map(record => ({
+          ...record,
+          completedAt: record.completedAt || record.completed_at
+        }))
+        .sort((a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0));
+      if (!records.length) {
+        savedProgress.textContent = note || "No completed quiz yet.";
+        clearProgressButton.hidden = true;
+        return;
+      }
+      clearProgressButton.hidden = false;
+      const list = records.map(record => {
+        const modeLabel = record.mode === "multiple" ? "ABCD" : "Typing";
+        return `<strong>${escapeHtml(record.label)}</strong> (${modeLabel}): best ${record.best}%, last ${record.last}% · ${record.attempts} attempt${record.attempts === 1 ? "" : "s"}`;
+      }).join("<br>");
+      savedProgress.innerHTML = note ? `${escapeHtml(note)}<br>${list}` : list;
+    }
+
+    async function loadSavedProgress(note = "") {
+      renderSavedProgress(Object.values(getProgress()), note || "Loading saved progress...");
+      try {
+        const response = await fetch(`/api/progress?deviceId=${encodeURIComponent(getDeviceId())}`);
+        if (!response.ok) throw new Error("Progress load failed");
+        const data = await response.json();
+        const remoteRecords = data.records || [];
+        if (remoteRecords.length) {
+          const progress = {};
+          remoteRecords.forEach(record => {
+            progress[`${record.scope}:${record.mode}`] = {
+              ...record,
+              completedAt: record.completed_at
+            };
+          });
+          localStorage.setItem(storageKey, JSON.stringify(progress));
+          renderSavedProgress(Object.values(progress), note);
+        } else {
+          renderSavedProgress([], note || "No completed quiz yet.");
+        }
+      } catch {
+        renderSavedProgress(Object.values(getProgress()), "Using progress saved on this device.");
+      }
+    }
+
+    async function resetSavedProgress() {
+      localStorage.removeItem(storageKey);
+      renderSavedProgress([], "Resetting progress...");
+      try {
+        await fetch("/api/reset-progress", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ deviceId: getDeviceId() })
+        });
+      } finally {
+        renderSavedProgress([], "Progress reset.");
+      }
+    }
+
+    function getSelectedQuestions() {
+      const selected = chapterSelect.value;
+      const pool = selected === "all"
+        ? chapters.flatMap(chapter => chapter.questions.map(q => ({ ...q, chapter: chapter.title })))
+        : chapters
+            .filter(chapter => chapter.id === selected)
+            .flatMap(chapter => chapter.questions.map(q => ({ ...q, chapter: chapter.title })));
+      return shuffle(pool);
+    }
+
+    function populateChapters() {
+      chapters.forEach(chapter => {
+        const option = document.createElement("option");
+        option.value = chapter.id;
+        option.textContent = chapter.title;
+        chapterSelect.append(option);
+      });
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      multipleMode.classList.toggle("active", mode === "multiple");
+      typingMode.classList.toggle("active", mode === "typing");
+      renderQuestion();
+    }
+
+    function startQuiz() {
+      quiz = getSelectedQuestions();
+      index = 0;
+      correct = 0;
+      answered = false;
+      reviewItems = [];
+      results.classList.remove("show");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      if (!quiz.length) return;
+      const q = quiz[index];
+      answered = false;
+      nextButton.disabled = true;
+      chapterLabel.textContent = q.chapter;
+      promptEl.textContent = q.prompt;
+      hintEl.textContent = q.hint;
+      feedback.className = "feedback";
+      feedback.textContent = mode === "multiple" ? "Choose A, B, C, or D." : "Type the Finnish or English answer, then check it.";
+      progressText.textContent = `${index + 1} / ${quiz.length}`;
+      progressBar.style.width = `${(index / quiz.length) * 100}%`;
+      answerArea.innerHTML = "";
+
+      if (mode === "multiple") {
+        const choices = document.createElement("div");
+        choices.className = "choices";
+        shuffle(q.options).forEach((option, optionIndex) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "choice";
+          button.innerHTML = `<span class="letter">${"ABCD"[optionIndex]}</span><span>${option}</span>`;
+          button.addEventListener("click", () => checkChoice(option, button));
+          choices.append(button);
+        });
+        answerArea.append(choices);
+      } else {
+        const typing = document.createElement("div");
+        typing.className = "typing";
+        typing.innerHTML = `
+          <label for="typedAnswer">Your answer</label>
+          <input id="typedAnswer" type="text" autocomplete="off" autocapitalize="none" placeholder="Type your answer">
+          <button class="choice" id="checkTyped" type="button"><span class="letter">✓</span><span>Check answer</span></button>
+        `;
+        answerArea.append(typing);
+        const input = document.querySelector("#typedAnswer");
+        document.querySelector("#checkTyped").addEventListener("click", () => checkTyped(input.value));
+        input.addEventListener("keydown", event => {
+          if (event.key === "Enter") checkTyped(input.value);
+        });
+        setTimeout(() => input.focus(), 0);
+      }
+    }
+
+    function acceptedAnswers(q) {
+      return [q.answer, ...(q.aliases || [])].map(normalize);
+    }
+
+    function markReview(q, userAnswer, wasCorrect) {
+      reviewItems.push({
+        prompt: q.prompt,
+        userAnswer,
+        correctAnswer: q.answer,
+        wasCorrect
+      });
+    }
+
+    function checkChoice(option, button) {
+      if (answered) return;
+      const q = quiz[index];
+      const wasCorrect = normalize(option) === normalize(q.answer);
+      answered = true;
+      if (wasCorrect) correct++;
+      markReview(q, option, wasCorrect);
+
+      document.querySelectorAll(".choice").forEach(choice => {
+        const text = choice.textContent.slice(1).trim();
+        if (normalize(text) === normalize(q.answer)) choice.classList.add("correct");
+      });
+      button.classList.add("selected");
+      if (!wasCorrect) button.classList.add("wrong");
+
+      feedback.className = `feedback ${wasCorrect ? "good" : "bad"}`;
+      feedback.textContent = wasCorrect
+        ? `Correct: ${q.answer}`
+        : `Not quite. Correct answer: ${q.answer}`;
+      nextButton.disabled = false;
+    }
+
+    function checkTyped(value) {
+      if (answered) return;
+      const q = quiz[index];
+      const guess = normalize(value);
+      if (!guess) {
+        feedback.className = "feedback note";
+        feedback.textContent = "Type an answer first.";
+        return;
+      }
+      const wasCorrect = acceptedAnswers(q).includes(guess);
+      answered = true;
+      if (wasCorrect) correct++;
+      markReview(q, value, wasCorrect);
+      feedback.className = `feedback ${wasCorrect ? "good" : "bad"}`;
+      feedback.textContent = wasCorrect
+        ? `Correct: ${q.answer}`
+        : `Not quite. Correct answer: ${q.answer}`;
+      nextButton.disabled = false;
+    }
+
+    function nextQuestion() {
+      if (index < quiz.length - 1) {
+        index++;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      progressBar.style.width = "100%";
+      progressText.textContent = `${quiz.length} / ${quiz.length}`;
+      score.textContent = `Score: ${correct} / ${quiz.length}`;
+      const pct = Math.round((correct / quiz.length) * 100);
+      saveProgressRecord();
+      scoreNote.textContent = pct >= 85
+        ? "Strong work. Try typing mode next if you used ABCD."
+        : pct >= 65
+          ? "Good base. Review the missed cards, then run the chapter again."
+          : "This set is doing its job: showing what to review first.";
+      review.innerHTML = "";
+      reviewItems
+        .filter(item => !item.wasCorrect)
+        .forEach(item => {
+          const div = document.createElement("div");
+          div.className = "review-item";
+          div.innerHTML = `<strong>${item.prompt}</strong>Your answer: ${item.userAnswer || "blank"}<br>Correct: ${item.correctAnswer}`;
+          review.append(div);
+        });
+      if (!review.children.length) {
+        const div = document.createElement("div");
+        div.className = "review-item";
+        div.textContent = "No missed answers in this run.";
+        review.append(div);
+      }
+      results.classList.add("show");
+      results.scrollIntoView({ behavior: "smooth", block: "start" });
+      nextButton.disabled = true;
+      feedback.className = "feedback good";
+      feedback.textContent = "Quiz complete. Restart to shuffle a fresh run.";
+    }
+
+    populateChapters();
+    loadSavedProgress();
+    startQuiz();
+
+    multipleMode.addEventListener("click", () => setMode("multiple"));
+    typingMode.addEventListener("click", () => setMode("typing"));
+    chapterSelect.addEventListener("change", startQuiz);
+    restartButton.addEventListener("click", startQuiz);
+    nextButton.addEventListener("click", nextQuestion);
+    clearProgressButton.addEventListener("click", resetSavedProgress);
+  </script>
+</body>
+</html>
